@@ -1,0 +1,4 @@
+scenario,detected,95% CI (%),latency_s mean±std,latency_std
+Normal flight,0 FP / 4800 msgs,0.00%,—,—
+Injection,30/30,"[88.4, 100.0]",< 0.25 (1 cycle),0.000
+Spoofing,30/30,"[88.4, 100.0]",< 0.25 (1 cycle),0.000

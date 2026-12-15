@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the chapter and the archived release."
+title: "Layered Defense for MAVLink-Based UAVs: Threat Modeling, Standard Message Signing, and Rule-Based Intrusion Detection in a Simulated Testbed"
+authors:
+  - family-names: "Özkul"
+    given-names: "Cemil Kutay"
+    orcid: "https://orcid.org/0009-0009-8826-875X"
+  - family-names: "Sağıroğlu"
+    given-names: "Şeref"
+version: "1.0"
+doi: "10.5281/zenodo.25201598"
+date-released: "2026-12-14"
+license: MIT
+repository-code: "https://github.com/Kutay33/Drone-Hacking-and-Protection"
+keywords:
+  - UAV security
+  - MAVLink
+  - message signing
+  - intrusion detection
+  - GPS spoofing

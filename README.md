@@ -1,11 +1,12 @@
 # Drone Security: Attack Analysis and Defense
 
-A Computer Security course project that studies the security of a MAVLink-based
-UAV and implements a layered defense, entirely in simulation. Using ArduPilot
-SITL (software-in-the-loop), it analyzes the vulnerabilities of MAVLink
-communication and builds two defense layers against them: MAVLink 2 message
-signing (prevention) and a rule-based intrusion detection system with GPS
-consistency checks (detection).
+A Computer Security course project (Gazi University, CENG374) that studies the
+security of a MAVLink-based UAV and implements a layered, standards-based
+defense, entirely in simulation. Using ArduPilot SITL (software-in-the-loop),
+it analyzes the vulnerabilities of MAVLink communication and builds two
+independent defense layers: **MAVLink 2 message signing** (prevention) and a
+passive, rule-based **intrusion detection system** with GPS-consistency checks
+(detection).
 
 **All work is performed in a local simulation environment only.** No physical
 drone, no radio transmission, and no third-party system are involved.
@@ -14,23 +15,14 @@ drone, no radio transmission, and no third-party system are involved.
 
 - STRIDE threat model of a MAVLink UAV (11 threats mapped to countermeasures).
 - MAVLink 2 message signing experiments (signing on/off, wrong/correct key).
-- Passive, rule-based IDS with four behavioral rules and three GPS checks.
-- Reproducible ArduPilot SITL testbed; no physical hardware required.
-- Telemetry capture and CSV logging for baseline and attack scenarios.
+- Passive, training-free IDS: four behavioural rules + three GPS checks.
+- Reproducible benchmark harness (detection rate, false-positive rate, latency,
+  per-message cost) over 30 independent trials per attack class.
+- Fully simulated ArduPilot SITL testbed; no physical hardware required.
 
 ## Architecture
 
-```
-  SITL vehicle (ArduCopter) --MAVLink--> telemetry port --> ids_monitor.py
-                                                               |
-                 +---------------------------------------------+-----------------+
-                 |                                                               |
-            rules.py (behavioral)                                   gps_check.py (navigation)
-   - ModeChange (T1/T11)                                   - PositionJump (T2)
-   - DisarmInFlight (T11)                                  - VelocityInconsistency (T2)
-   - MessageRate (T10)                                     - SatelliteDrop (jamming)
-   - NewSource (T1)
-```
+![Architecture](docs/architecture.png)
 
 The IDS is **passive**: it only listens and never transmits to the vehicle, so
 it does not affect flight and is safe to run on a real system.
@@ -38,11 +30,19 @@ it does not affect flight and is safe to run on a real system.
 ## Repository Layout
 
 ```
-drone-security/
+.
 ├── README.md
+├── LICENSE                 # MIT
+├── CITATION.cff            # how to cite the chapter and software
 ├── requirements.txt
-├── docs/          # setup, threat model, experiments, evaluation
-└── ids/           # defense / detection code
+├── docs/                   # setup, threat model, experiments, evaluation, architecture figure
+├── ids/                    # defense / detection code (rules, GPS checks, monitors)
+├── tests/                  # unit tests for the rules
+├── benchmarks/             # benchmark harness + raw results (CSV)
+│   └── results/
+├── data/                   # data note (no external dataset; synthetic/live telemetry)
+├── docker/                 # Dockerfile for the IDS/benchmark
+└── .github/workflows/      # CI: tests + benchmark smoke run
 ```
 
 ## Installation
@@ -69,23 +69,31 @@ python ids/ids_monitor.py --connect udp:127.0.0.1:14551
 Under normal flight the IDS stays silent (no false positives). Alerts are
 printed and written to `logs/alerts_*.csv`.
 
-## Reproducing the Results
+## Reproducing the Benchmark
 
-The exact commands for each experiment (signing on/off, mode injection, GPS
-spoofing) are in `docs/`. In summary:
+The quantitative results in the chapter (Section X.7) are reproduced by a
+single, seeded command — no SITL or hardware required:
 
-- **Signing (prevention):** `docs/03_mavlink_signing.md` — Experiments A/B/C.
-- **IDS (detection):** `docs/04_ids_gps.md` — mode-injection and GPS-spoofing tests.
-- **Results summary:** `docs/05_evaluation.md`.
+```bash
+python benchmarks/run_benchmark.py            # 30 trials/class, seed 0
+```
+
+It writes `benchmarks/results/detection_summary.csv`, `per_trial.csv` and
+`processing_time.csv`. Unit tests:
+
+```bash
+python -m pytest tests/        # or: python tests/test_rules.py
+```
 
 ## Results Summary
 
 - With signing disabled, an unauthorized station changed the vehicle's mode and
   read all 1,436 parameters. With signing enabled, the same unsigned command was
-  rejected. Security reduces entirely to key secrecy.
-- The IDS detected the unauthorized source, the mode injection, and a simulated
-  GPS spoofing event, with **zero false positives** over a baseline flight of
-  24,181 messages.
+  rejected — security reduces entirely to key secrecy.
+- Over 30 independent trials per attack class, the IDS detected command
+  injection and GPS spoofing in **30/30** trials (95% Clopper–Pearson interval
+  **[88.4, 100]%**), with **0** false positives over 4,800 normal-flight
+  messages, at **3.5 µs/message**.
 
 ## Documentation
 
@@ -99,8 +107,7 @@ spoofing) are in `docs/`. In summary:
 
 ## Citation
 
-If you use this work, please cite the accompanying chapter (see the repository
-release and its archived DOI).
+See `CITATION.cff`. Archived release DOI: **10.5281/zenodo.25201598**.
 
 ## License
 
